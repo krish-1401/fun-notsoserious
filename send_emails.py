@@ -3,6 +3,10 @@ import os
 import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
+from email.mime.application import MIMEApplication
+import time
+from email.utils import formataddr
+
 
 # Optional: load environment variables from a .env file if python-dotenv is installed
 try:
@@ -17,69 +21,38 @@ SENDER_EMAIL = os.environ.get("SENDER_EMAIL")
 SENDER_PASSWORD = os.environ.get("SENDER_PASSWORD")  # prefer env var
 SMTP_SERVER = os.environ.get("SMTP_SERVER", "smtp.gmail.com")
 SMTP_PORT = int(os.environ.get("SMTP_PORT", "587"))
+RESUME_PATH = "Krish_Chitlangia_Resume.pdf"
 
 # ============ EMAIL TEMPLATE ============
-EMAIL_SUBJECT = "Interactive Workshop:" \
-" Vibe Coding - Building and Deploying Real Products with AI"
-EMAIL_BODY = """Dear {recipient_name},
+EMAIL_SUBJECT = "Software Engineer Candidate | Wells Fargo Intern | ICPC Regionalist"
+EMAIL_BODY = """Hi {recipient_name},
 
 I hope you are doing well.
 
-My name is Krish Chitlangia, and I am a Software Engineer at Wells Fargo, one of the world's leading financial services institutions serving millions of customers globally.
+My name is Krish Chitlangia, a Computer Science graduate from VIT Vellore (CGPA 9.17). I am currently exploring Software Development Engineer opportunities and wanted to reach out regarding any roles at {company_name} that may align with my background.
 
-Over the past year, I have worked on enterprise-scale software systems involving Java Spring Boot, FastAPI, React, AI-powered platforms, payment systems, cloud deployments, and developer productivity tools. My work has included modernizing production applications, building AI-enabled solutions, developing internal platforms, and contributing to large-scale systems used across the organization.
+I recently completed my internship at WELLS FARGO, where I worked on enterprise-scale backend systems and AI-driven platforms.
 
-Beyond my professional experience, I have won multiple national-level hackathons, actively build full-stack products, and have a strong background in problem-solving and software engineering.
+Some highlights of my experience include:
 
-I am reaching out to propose an interactive workshop for your students on a topic that is rapidly reshaping the software industry:
+• Reengineering a SWIFT payment platform from MuleSoft to Java Spring Boot,including integrations, data processing, and testing.
+• Building Agentic AI solutions using LangGraph and MCP with integrations across GitHub, JIRA, Confluence, Splunk, and Elasticsearch.
+• Developed and modernized internal platforms using Java, Python (FastAPI), and React, delivering workflow automation, entitlement provisioning, and production-grade backend services.
+• Contributing to Harness-driven OpenShift CI/CD deployments and modernization of production applications.
 
-## Vibe Coding: Building and Deploying Real Products with AI
+In addition to my industry experience, I have a strong competitive programming background. I am an ICPC REGIONALIST (qualified for both Amritapuri and Chennai Regionals), a CODEFORCES SPECIALIST, and a 3★ CodeChef programmer. These experiences have strengthened my problem-solving abilities and software engineering fundamentals.
 
-The software development landscape is changing faster than ever. Today, developers are increasingly leveraging AI-powered tools such as GitHub Copilot to accelerate development, prototype ideas, and build production-ready applications significantly faster than traditional workflows.
+Given my background in backend engineering, AI-powered systems, and competitive programming, I would be grateful if you could let me know of any suitable openings or upcoming opportunities. If you feel my profile could be a good fit, I would sincerely appreciate your consideration or a referral.
 
-This workshop is designed to provide students with a practical introduction to AI-assisted software development and demonstrate how modern developers can transform an idea into a working web application within hours.
+I have attached my resume for your review and would be thankful for any guidance you can provide.
 
-### What Students Will Learn
-• What "Vibe Coding" really means and why it is becoming a major trend in software engineering
-• How to effectively use GitHub Copilot and AI coding assistants to accelerate development
-• Prompt engineering techniques specifically for software development
-• Building a modern website from scratch using AI-assisted development workflows
-• Understanding how frontend and backend systems interact
-• Generating, debugging, and improving code with AI
-• Deploying applications using GitHub Pages and other beginner-friendly platforms
-• Making projects publicly accessible and portfolio-ready
-• Common pitfalls, limitations, and best practices while working with AI tools
-• How AI is being used by software engineers in real industry environments
+Thank you for your time and consideration.
 
-### Workshop Format
-The session will be highly interactive and hands-on. Rather than focusing solely on theory, students will build a complete website during the workshop itself and deploy it live so that it becomes publicly accessible on the internet.
-
-Participants will gain firsthand experience in:
-• Converting ideas into functional products
-• Working alongside AI as a development partner
-• Understanding the complete development lifecycle
-• Deploying and showcasing projects professionally
-
-### Why This Workshop?
-Many students spend months learning technologies before building their first meaningful project. AI-assisted development is changing this paradigm by enabling learners to focus more on problem-solving, creativity, and product thinking.
-
-This workshop aims to bridge the gap between traditional learning and modern industry practices by showing students how to leverage AI responsibly while still understanding the underlying engineering principles.
-
-I would be delighted to collaborate with {institution_name} and customize the session according to the skill level and requirements of your students.
-
-Please let me know if we can schedule a discussion regarding the workshop structure, duration, and logistics.
-
-Thank you for your time and consideration. I look forward to the opportunity to contribute to your students' learning journey.
-
-Warm regards,
+Best regards,
 
 Krish Chitlangia
-Software Engineer – Wells Fargo
-B.Tech, Computer Science and Engineering, VIT Vellore
-National-Level Hackathon Winner
-
-Email: krishchitlangia29@gmail.com
-Phone: +91-9971320165
++91 9971320165
+[krishchitlangia1414@gmail.com](mailto:krishchitlangia1414@gmail.com)
 LinkedIn: https://www.linkedin.com/in/krish-c-860871134/
 """
 
@@ -103,7 +76,10 @@ def send_emails_from_csv(csv_file):
             for row in reader:
                 # Support multiple CSV schemas with sensible fallbacks
                 company_name = row.get('company_name', '').strip()
-                recipient_name = row.get('recipient_name', '').strip() or company_name or 'Sir/Madam'
+                recipient_name = row.get('recipient_name', '').strip()
+
+                if not recipient_name:
+                    recipient_name = "Recruiter"
                 institution_name = row.get('institution_name', '').strip() or company_name
                 email = row.get('email', '').strip()
 
@@ -120,17 +96,27 @@ def send_emails_from_csv(csv_file):
                 
                 # Create message
                 message = MIMEMultipart()
-                message['From'] = SENDER_EMAIL
+                message['From'] = formataddr(("Krish Chitlangia", SENDER_EMAIL))
                 message['To'] = email
                 message['Subject'] = subject
                 message.attach(MIMEText(body, 'plain'))
                 
                 try:
                     # Send email
+                    with open(RESUME_PATH, "rb") as f:
+                        attach = MIMEApplication(f.read(), _subtype="pdf")
+                        attach.add_header(
+                            "Content-Disposition",
+                            "attachment",
+                            filename=os.path.basename(RESUME_PATH)
+                        )
+                        message.attach(attach)
                     server.send_message(message)
                     email_count += 1
                     display_name = recipient_name if recipient_name else company_name
                     print(f"✓ Email sent to {display_name} ({email})")
+
+                    time.sleep(15)
                 except Exception as e:
                     display_name = recipient_name if recipient_name else company_name
                     print(f"✗ Failed to send email to {display_name} ({email}): {str(e)}")
